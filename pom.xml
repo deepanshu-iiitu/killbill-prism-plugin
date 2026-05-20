@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Copyright 2025 Hyperswitch
+    Licensed under the Apache License, Version 2.0 (the "License").
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.kill-bill.billing</groupId>
+        <artifactId>killbill-oss-parent</artifactId>
+        <version>0.146.63</version>
+    </parent>
+
+    <groupId>org.kill-bill.billing.plugin.java</groupId>
+    <artifactId>prism-plugin</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>bundle</packaging>
+    <name>Kill Bill Prism plugin</name>
+    <description>Kill Bill payment plugin backed by the Hyperswitch Prism gateway</description>
+
+    <properties>
+        <!-- Kill Bill 0.24.x runs on Java 11. Match the runtime. -->
+        <maven.compiler.release>11</maven.compiler.release>
+        <maven.compiler.source>11</maven.compiler.source>
+        <maven.compiler.target>11</maven.compiler.target>
+        <maven.javadoc.failOnError>false</maven.javadoc.failOnError>
+        <osgi.private>org.killbill.billing.plugin.prism.*</osgi.private>
+        <prism.version>0.0.4</prism.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- killbill-oss-parent pins snakeyaml to 2.0, but Jackson 2.13.x
+                 (the parent's Jackson pin) was compiled against snakeyaml 1.x
+                 and calls ParserImpl(StreamReader) — removed in 2.x. Override
+                 back to 1.33 (latest 1.x, ABI-compatible with Jackson 2.13). -->
+            <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>1.33</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Logging (provided at runtime by Kill Bill platform) -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-core</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Jackson YAML for tenant-config parsing -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-yaml</artifactId>
+        </dependency>
+
+        <!-- SpotBugs annotations (@SuppressFBWarnings) — compile-only, not bundled. -->
+        <dependency>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-annotations</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.2.224</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!--
+            Hyperswitch Prism SDK.
+            Currently NOT on Maven Central. Before enabling, publish it to the local
+            Maven repository:
+
+                cd ../reference/hyperswitch-prism/sdk/java
+                VERSION=${prism.version} ./gradlew publishToMavenLocal
+
+            Then uncomment the dependency below.
+        -->
+        <dependency>
+            <groupId>io.hyperswitch</groupId>
+            <artifactId>prism</artifactId>
+            <version>${prism.version}</version>
+        </dependency>
+
+        <!-- Servlet API for OSGi servlet registration -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- javax.inject annotations for Jooby DI (@Inject, @Singleton) -->
+        <dependency>
+            <groupId>javax.inject</groupId>
+            <artifactId>javax.inject</artifactId>
+        </dependency>
+
+        <!-- Joda-Time: Kill Bill payment API returns DateTime -->
+        <dependency>
+            <groupId>joda-time</groupId>
+            <artifactId>joda-time</artifactId>
+        </dependency>
+
+        <!-- OSGi (provided by Kill Bill platform) -->
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.framework</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Jooby for HTTP routing within the plugin -->
+        <dependency>
+            <groupId>org.jooby</groupId>
+            <artifactId>jooby</artifactId>
+        </dependency>
+
+        <!-- Kill Bill platform / API (provided by the runtime) -->
+        <dependency>
+            <groupId>org.kill-bill.billing</groupId>
+            <artifactId>killbill-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.billing</groupId>
+            <artifactId>killbill-platform-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.billing</groupId>
+            <artifactId>killbill-platform-base</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.billing</groupId>
+            <artifactId>killbill-platform-osgi-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.billing</groupId>
+            <artifactId>killbill-platform-osgi-bundles-lib-killbill</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.billing.plugin</groupId>
+            <artifactId>killbill-plugin-api-payment</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Plugin framework (compile-scope: shaded into the bundle) -->
+        <dependency>
+            <groupId>org.kill-bill.billing.plugin.java</groupId>
+            <artifactId>killbill-base-plugin</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.kill-bill.commons</groupId>
+            <artifactId>killbill-clock</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- JDBI v2 (compile scope: shaded into the bundle).
+             killbill-jdbi-0.26.15.jar in the KB 0.24 container is a plain JAR
+             in Tomcat WEB-INF/lib — not an OSGi bundle and not exported to
+             plugin classloaders. Inline it so PrismDao can use JDBI directly. -->
+        <dependency>
+            <groupId>org.kill-bill.commons</groupId>
+            <artifactId>killbill-jdbi</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
+        <!-- Test deps -->
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.ning.maven.plugins</groupId>
+                <artifactId>maven-dependency-versions-check-plugin</artifactId>
+                <configuration>
+                    <exceptions>
+                        <!-- Prism's gson 2.11.0 pulls 2.27.0; KB platform pins 2.16. -->
+                        <exception>
+                            <groupId>com.google.errorprone</groupId>
+                            <artifactId>error_prone_annotations</artifactId>
+                            <expectedVersion>2.27.0</expectedVersion>
+                            <resolvedVersion>2.16</resolvedVersion>
+                        </exception>
+                        <!-- See dependencyManagement: intentional downgrade. -->
+                        <exception>
+                            <groupId>org.yaml</groupId>
+                            <artifactId>snakeyaml</artifactId>
+                            <expectedVersion>2.0</expectedVersion>
+                            <resolvedVersion>1.33</resolvedVersion>
+                        </exception>
+                    </exceptions>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <extensions>true</extensions>
+                <!-- Inherit killbill-oss-parent's default <instructions> so
+                     framework classes are inlined and OSGi Import-Package is
+                     generated for provided-scope deps (jdbi, etc.). Prism SDK
+                     is in compile scope and gets picked up automatically. -->
+            </plugin>
+            <plugin>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>11</source>
+                    <target>11</target>
+                    <release>11</release>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <configuration>
+                    <ignoredUnusedDeclaredDependencies>
+                        <ignoredUnusedDeclaredDependency>ch.qos.logback:logback-classic</ignoredUnusedDeclaredDependency>
+                        <ignoredUnusedDeclaredDependency>ch.qos.logback:logback-core</ignoredUnusedDeclaredDependency>
+                        <ignoredUnusedDeclaredDependency>io.hyperswitch:prism</ignoredUnusedDeclaredDependency>
+                        <!-- Declared only to force a runtime override of the
+                             parent's 2.0 pin (see dependencyManagement). -->
+                        <ignoredUnusedDeclaredDependency>org.yaml:snakeyaml</ignoredUnusedDeclaredDependency>
+                    </ignoredUnusedDeclaredDependencies>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <configuration>
+                    <rules>
+                        <requireUpperBoundDeps>
+                            <excludes>
+                                <exclude>org.osgi:org.osgi.core</exclude>
+                                <exclude>org.slf4j:slf4j-api</exclude>
+                                <!-- Prism SDK pulls a newer okhttp/gson; only the
+                                     SDK uses them at runtime and the SDK jar is
+                                     embedded as a black box, so platform version
+                                     drift is harmless. -->
+                                <exclude>org.jetbrains.kotlin:kotlin-stdlib-jdk8</exclude>
+                                <exclude>com.google.errorprone:error_prone_annotations</exclude>
+                                <!-- We intentionally downgrade to 1.33 (see
+                                     <dependencyManagement>) so the upper-bound
+                                     rule's "newer wins" assumption doesn't
+                                     apply. -->
+                                <exclude>org.yaml:snakeyaml</exclude>
+                            </excludes>
+                        </requireUpperBoundDeps>
+                        <enforceBytecodeVersion>
+                            <maxJdkVersion>11</maxJdkVersion>
+                            <excludes>
+                                <exclude>io.hyperswitch:prism</exclude>
+                            </excludes>
+                        </enforceBytecodeVersion>
+                    </rules>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- By default, skip tests under */integration/ (real-network tests).
+                         Run them with `mvn -Pintegration test`. -->
+                    <excludes>
+                        <exclude>**/integration/*.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>integration</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <!-- Invert the default: only integration tests, nothing else. -->
+                            <includes>
+                                <include>**/integration/*.java</include>
+                            </includes>
+                            <excludes combine.self="override"/>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

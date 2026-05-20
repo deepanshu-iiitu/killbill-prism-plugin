@@ -1,0 +1,26 @@
+# Copyright 2024-2026 The Billing Project, LLC
+#
+# The Billing Project licenses this file to you under the Apache License,
+# version 2.0 (the "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at:
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+
+# Code owners for killbill-prism-plugin.
+#
+# These users are requested for review automatically whenever a PR
+# modifies files matching the patterns below. The last matching
+# pattern wins — see https://docs.github.com/en/repositories/managing-your-repositories-settings-and-customizations/customizing-your-repository/about-code-owners
+#
+# This file can live at either the repo root or under .github/. We
+# keep it at the root so it shows up alongside README/LICENSE/CHANGELOG.
+
+# Default owner for everything in the repo.
+*                       @deepanshu-iiitu
+
+# Boundaries worth eyeballing on every change.
+DESIGN.md               @deepanshu-iiitu
+.github/workflows/      @deepanshu-iiitu
+src/main/resources/ddl.sql                                                            @deepanshu-iiitu
+src/main/java/org/killbill/billing/plugin/prism/PrismClientFactory.java               @deepanshu-iiitu
+src/main/java/org/killbill/billing/plugin/prism/servlet/PrismWebhookServlet.java      @deepanshu-iiitu
